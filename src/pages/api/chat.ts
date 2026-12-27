@@ -2,6 +2,7 @@ import { openai } from '@ai-sdk/openai'
 import { pipeDataStreamToResponse, streamText } from 'ai'
 import { createAccountingTools } from 'lib/ai-tools'
 import { NextApiRequest, NextApiResponse } from 'next'
+import { init } from './_utils/apideck'
 
 export default async function handler(req: NextApiRequest, res: NextApiResponse) {
   if (req.method !== 'POST') {
@@ -23,6 +24,14 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
         error: 'Missing required fields',
         details: { messages: !!messages, jwt: !!jwt, serviceId: !!serviceId }
       })
+    }
+
+    // Let Apideck verify the session before we spend model tokens on it.
+    try {
+      await init(jwt).vault.connections.list({ api: 'accounting' })
+    } catch (error) {
+      console.error('Chat session check failed:', error)
+      return res.status(401).json({ error: 'Invalid session' })
     }
 
     console.log('Creating tools and starting streaming response...')

@@ -4,17 +4,12 @@ import { NextPage } from 'next'
 import { useState } from 'react'
 
 const InvalidSessionPage: NextPage = () => {
-  const [consumerId, setConsumerId] = useState('')
   const [userName, setUserName] = useState('Lebron James')
   const [email, setEmail] = useState('lebron@lakers.com')
   const [image, setImage] = useState(
     'https://pyxis.nymag.com/v1/imgs/847/0f7/504c63a03d8a751a5cbeda0bc064306bb4-lebron-james.rsquare.w400.jpg'
   )
   const { createSession, isLoading } = useSession()
-
-  function generateRandomId() {
-    return 'test_consumer_' + Math.random().toString(36).substring(2, 10)
-  }
 
   return (
     <div className="flex items-center justify-center min-h-screen p-4 text-center bg-gray-100">
@@ -24,7 +19,7 @@ const InvalidSessionPage: NextPage = () => {
           <h3 className="text-xl font-semibold leading-6 text-gray-800">Invalid session</h3>
 
           <p className="my-3 text-gray-500 pb-3 border-b border-gray-100">
-            You seem to have a invalid session. Enter a consumer ID and create a new test session.
+            You seem to have a invalid session. Create a new test session.
           </p>
           <div className="space-y-3 text-left">
             <div>
@@ -70,41 +65,15 @@ const InvalidSessionPage: NextPage = () => {
               />
             </div>
             <div>
-              <label
-                htmlFor="consumerId"
-                className="block text-sm font-medium leading-5 text-gray-700 mb-1"
-              >
-                Consumer ID*
-              </label>
-              <div className="flex space-x-3">
-                <TextInput
-                  onChange={(e) => setConsumerId(e.currentTarget.value)}
-                  value={consumerId}
-                  name="consumerId"
-                  placeholder="Consumer ID"
-                  autoFocus={true}
-                />
-                <Button
-                  onClick={() => setConsumerId(generateRandomId())}
-                  text="Generate ID"
-                  variant="secondary"
-                  className="whitespace-nowrap"
-                />
-              </div>
-            </div>
-            <div>
               <Button
-                onClick={() =>
-                  createSession({ consumerId, consumerMetadata: { userName, email, image } })
-                }
+                onClick={() => createSession({ consumerMetadata: { userName, email, image } })}
                 text="Create session"
                 className="whitespace-nowrap w-full"
                 isLoading={isLoading}
               />
               <p className="text-xs text-gray-500 mt-2">
-                *Provide a unique ID. Most of the time, this is an ID of your internal data model
-                that represents a user or account. For testing purposes, you can use a random
-                string.
+                The server creates a random consumer ID for you. In your own app, use the ID of the
+                signed-in user or account.
               </p>
             </div>
           </div>

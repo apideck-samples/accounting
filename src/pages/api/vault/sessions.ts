@@ -1,14 +1,18 @@
 import { Apideck } from '@apideck/unify'
-import { Session } from '@apideck/unify/models/components'
 import { VercelRequest, VercelResponse } from '@vercel/node'
+import {
+  DEMO_CONSUMER_COOKIE,
+  demoConsumerCookie,
+  getDemoConsumerId,
+  pickConsumerMetadata
+} from 'lib/demo-consumer'
 
 export default async function handler(req: VercelRequest, res: VercelResponse) {
-  const { body, query } = req
-  const consumerIdFromQuery = query?.consumerId as string | undefined
-  // Demo consumerId, for production use a unique ID related to the user, for example a user ID
-  const consumerId =
-    consumerIdFromQuery ||
-    `demo-accounting-${Math.random().toString(36).substring(2, 10)}-${new Date().getTime()}`
+  if (req.method !== 'POST') {
+    return res.status(405).json({ message: 'Method not allowed' })
+  }
+  const { body } = req
+  const consumerId = getDemoConsumerId(req.cookies?.[DEMO_CONSUMER_COOKIE])
 
   if (!process.env.API_KEY) {
     return res.status(500).json({ message: 'API_KEY environment variable is not set' })
@@ -17,9 +21,9 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     return res.status(500).json({ message: 'APP_ID environment variable is not set' })
   }
 
-  let sessionData: Session
+  let input: { consumerMetadata?: unknown }
   try {
-    sessionData = !body ? {} : typeof body === 'string' ? JSON.parse(body) : body
+    input = !body ? {} : typeof body === 'string' ? JSON.parse(body) : body
   } catch (e: unknown) {
     const parseErrorMessage = e instanceof Error ? e.message : 'Invalid JSON in request body'
     return res.status(400).json({ message: parseErrorMessage, error: e })
@@ -36,11 +40,16 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
 
     // The request object for sessions.create expects the payload under a 'session' property
     const result = await apideck.vault.sessions.create({
-      session: sessionData
+      // The settings are fixed here. Do not pass the request body through.
+      session: {
+        settings: { sandboxMode: true },
+        consumerMetadata: pickConsumerMetadata(input?.consumerMetadata)
+      }
     })
 
     // Check if the creation was successful and the response structure is as expected
     if (result.createSessionResponse && result.createSessionResponse.data) {
+      res.setHeader('Set-Cookie', demoConsumerCookie(consumerId))
       // Send only the nested data object containing session_token and session_uri
       res.json(result.createSessionResponse.data)
     } else {
