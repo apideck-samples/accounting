@@ -16,7 +16,7 @@ import { useCookieState } from 'hooks'
 import { decode } from 'jsonwebtoken'
 import { useRouter } from 'next/router'
 
-type CreateSessionOptions = { consumerId: string; consumerMetadata: ConsumerMetadata }
+type CreateSessionOptions = { consumerMetadata: ConsumerMetadata }
 
 interface ContextProps {
   createSession: (options: CreateSessionOptions) => Promise<void>
@@ -57,23 +57,12 @@ export const SessionProvider = ({ children }: { children: ReactNode }) => {
     }
   }, [token, session])
 
-  const createSession = async ({ consumerId, consumerMetadata }: CreateSessionOptions) => {
-    if (!consumerId) {
-      addToast({
-        title: 'Consumer ID is required',
-        description:
-          'Provide a unique ID. Most of the time, this is an ID of your internal data model that represents a user or account in your system.',
-        type: 'warning',
-        closeAfter: 7000
-      })
-      return
-    }
+  const createSession = async ({ consumerMetadata }: CreateSessionOptions) => {
     try {
       setIsLoading(true)
-      const raw = await fetch(`/api/vault/sessions?consumerId=${consumerId}`, {
+      const raw = await fetch('/api/vault/sessions', {
         method: 'POST',
         body: JSON.stringify({
-          settings: { sandbox_mode: true },
           consumerMetadata: {
             email: consumerMetadata.email,
             userName: consumerMetadata.userName,
